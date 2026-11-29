@@ -1,0 +1,6 @@
+{
+  "name": "Fiche Intelligente - Révision & Examens",
+  "description": "Transforme tes photos de cours et notes en fiches de révision structurées, flashcards actives, quiz d'examen minutés et synthèses audio.",
+  "requestFramePermissions": ["microphone"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

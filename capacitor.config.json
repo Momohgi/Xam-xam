@@ -1,0 +1,9 @@
+{
+  "appId": "sn.gainde.ficheintelligente",
+  "appName": "Fiche Intelligente",
+  "webDir": "dist",
+  "bundledWebRuntime": false,
+  "server": {
+    "androidScheme": "https"
+  }
+}

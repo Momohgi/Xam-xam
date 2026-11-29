@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Fiche intelligente</title>
+<style>
+:root{color-scheme:light dark;--bg:#fafaf7;--fg:#1d1d1b;--mu:#66665f;--card:#fff;--bd:#e0ded6;--ac:#2f5d50;--wa:#9a5b00;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#171716;--fg:#ecebe6;--mu:#a3a29b;--card:#222220;--bd:#383835;--ac:#7fc4af;--wa:#e0a84a}}
+:root[data-theme="dark"]{--bg:#171716;--fg:#ecebe6;--mu:#a3a29b;--card:#222220;--bd:#383835;--ac:#7fc4af;--wa:#e0a84a}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:0}
+h2{font-size:1rem;margin:0 0 6px;color:var(--ac)}
+.top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:14px;margin:12px 0}
+.mu{color:var(--mu);font-size:.9rem}
+label{display:block;font-weight:600;margin:10px 0 4px}
+select,textarea,button{font:inherit;color:inherit;background:var(--card);border:1px solid var(--bd);border-radius:8px;padding:8px;width:100%}
+textarea{min-height:120px;resize:vertical}
+button{cursor:pointer;width:auto}
+button.p{background:var(--ac);color:var(--bg);border-color:var(--ac);font-weight:600;padding:10px 16px}
+button:disabled{opacity:.5;cursor:default}
+.warn{border-color:var(--wa)}
+.warn h2{color:var(--wa)}
+ul{margin:4px 0;padding-left:20px}
+.ans{display:none;margin-top:6px;padding:8px;border-left:3px solid var(--ac)}
+.ans.on{display:block}
+.thumbs{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.thumbs img{height:56px;border-radius:6px;border:1px solid var(--bd)}
+.q{margin:10px 0}
+</style>
+</head>
+<body>
+<main>
+<div class="top"><h1 id="ti"></h1><button id="lg">EN</button></div>
+<p class="mu" id="intro"></p>
+
+<div class="card">
+  <label id="l1" for="mat"></label>
+  <select id="mat"></select>
+  <label id="l2" for="photo"></label>
+  <input type="file" id="photo" accept="image/*" multiple>
+  <div class="thumbs" id="thumbs"></div>
+  <label id="l3" for="txt"></label>
+  <textarea id="txt"></textarea>
+  <p style="margin-top:12px"><button class="p" id="go"></button></p>
+  <p class="mu" id="st" role="status"></p>
+</div>
+
+<div id="out"></div>
+</main>
+
+<script>
+var T={
+fr:{ti:"Fiche intelligente",intro:"Étape 1 : choisis la matière. Étape 2 : prends en photo ta fiche de cours (ou colle le texte). Étape 3 : l’outil lit le cours, construit la fiche uniquement à partir de lui et te pose des questions pour te tester.",l1:"Matière",l2:"Photo(s) de ton cours",l3:"Ou colle le texte du cours",go:"Construire ma fiche",busy:"Lecture du cours et construction de la fiche…",none:"Ajoute une photo ou colle du texte.",err:"Une erreur est survenue. Réessaie, ou colle le texte à la place d’une photo.",noimg:"Les photos ne sont pas disponibles ici : colle le texte du cours.",done:"Fiche prête.",
+ mats:["Comptabilité / Analyse financière","Mathématiques financières","Droit","Économie","Management","Langues / Philosophie / Français","Autre"],
+ s:{tension:"1. Tension et prémisse",noyau:"2. Noyau conceptuel",mecanisme:"3. Mécanisme / flux",finalite:"4. Pourquoi et finalité",limites:"5. Limites",pieges:"Pièges d’examen (tirés de ton cours)",hors:"Pièges possibles hors cours : à vérifier avec ton prof",cas:"Cas pratique",corr:"Correction",q:"Questions pour te tester",show:"Voir la réponse",manque:"Illisible ou manquant dans ton cours"}},
+en:{ti:"Smart study sheet",intro:"Step 1: pick the subject. Step 2: photograph your course notes (or paste the text). Step 3: the tool reads them, builds the sheet only from them, and quizzes you.",l1:"Subject",l2:"Photo(s) of your course",l3:"Or paste the course text",go:"Build my sheet",busy:"Reading the course and building the sheet…",none:"Add a photo or paste some text.",err:"Something went wrong. Try again, or paste the text instead of a photo.",noimg:"Photos are not available here: paste the course text.",done:"Sheet ready.",
+ mats:["Accounting / Financial analysis","Financial mathematics","Law","Economics","Management","Languages / Philosophy / Literature","Other"],
+ s:{tension:"1. Tension and premise",noyau:"2. Core concept",mecanisme:"3. Mechanism / flow",finalite:"4. Why and purpose",limites:"5. Limits",pieges:"Exam traps (taken from your course)",hors:"Possible traps not in your course: check with your teacher",cas:"Worked case",corr:"Solution",q:"Test yourself",show:"Show answer",manque:"Unreadable or missing in your course"}}
+};
+var lang="fr",files=[];
+var $=function(i){return document.getElementById(i)};
+var EXTRA={
+ 0:"Compta/analyse fin. : d’où vient le chiffre, où il va (débit/crédit), effet sur bilan, compte de résultat, tableau de financement.",
+ 1:"Maths fin. : démonstration logique de la formule (capitalisation, actualisation, annuités, suites), sens de chaque terme.",
+ 2:"Droit : qualification juridique (texte, jurisprudence), conditions, sanction en cas de non-respect.",
+ 3:"Économie : acteurs, gagnants et perdants, mécanisme causal.",
+ 4:"Management : problème résolu, acteurs et enjeux, limites sociales ou psychologiques.",
+ 5:"Langues/philo/français : mécanisme grammatical ou rhétorique, nuance apportée par rapport à une autre structure.",
+ 6:"Choisis l’angle propre à la matière du cours."
+};
+function ui(){
+ var t=T[lang];document.documentElement.lang=lang;
+ $("ti").textContent=t.ti;$("intro").textContent=t.intro;$("l1").textContent=t.l1;$("l2").textContent=t.l2;$("l3").textContent=t.l3;$("go").textContent=t.go;$("lg").textContent=lang==="fr"?"EN":"FR";
+ var s=$("mat"),v=s.value||"0";s.innerHTML="";
+ t.mats.forEach(function(m,i){var o=document.createElement("option");o.value=i;o.textContent=m;s.appendChild(o)});s.value=v;
+}
+$("lg").onclick=function(){lang=lang==="fr"?"en":"fr";ui()};
+$("photo").onchange=function(e){
+ files=Array.prototype.slice.call(e.target.files);var th=$("thumbs");th.innerHTML="";
+ files.forEach(function(f){var im=document.createElement("img");im.src=URL.createObjectURL(f);th.appendChild(im)});
+};
+function el(tag,txt,cls){var e=document.createElement(tag);if(txt!=null)e.textContent=txt;if(cls)e.className=cls;return e}
+function sec(title,body,cls){
+ if(!body||(Array.isArray(body)&&!body.length))return null;
+ var c=el("div",null,"card"+(cls?" "+cls:""));c.appendChild(el("h2",title));
+ if(Array.isArray(body)){var u=el("ul");body.forEach(function(b){u.appendChild(el("li",typeof b==="string"?b:JSON.stringify(b)))});c.appendChild(u)}
+ else c.appendChild(el("p",body));
+ return c;
+}
+function render(d){
+ var t=T[lang].s,o=$("out");o.innerHTML="";
+ if(d.title){var h=el("h1",d.title);h.style.margin="16px 0 0";o.appendChild(h)}
+ [sec(t.tension,d.tension),sec(t.noyau,d.noyau),sec(t.mecanisme,d.mecanisme),sec(t.finalite,d.finalite),
+  d.specifique&&sec(d.specifique.label||"",d.specifique.items),
+  sec(t.limites,d.limites)].forEach(function(c){if(c)o.appendChild(c)});
+ var p=(d.pieges_cours||[]).map(function(x){return x.piege+(x.pourquoi?" — "+x.pourquoi:"")});
+ var pc=sec(t.pieges,p);if(pc)o.appendChild(pc);
+ var ph=(d.pieges_hors_cours||[]).map(function(x){return x.piege+(x.pourquoi?" — "+x.pourquoi:"")});
+ var pw=sec(t.hors,ph,"warn");if(pw)o.appendChild(pw);
+ if(d.cas_pratique){
+  var c=el("div",null,"card");c.appendChild(el("h2",t.cas));c.appendChild(el("p",d.cas_pratique.enonce));
+  var b=el("button",t.show);var a=el("div",null,"ans");a.appendChild(el("strong",t.corr+" : "));a.appendChild(el("span",d.cas_pratique.correction));
+  b.onclick=function(){a.classList.toggle("on")};c.appendChild(b);c.appendChild(a);o.appendChild(c);
+ }
+ if(d.questions&&d.questions.length){
+  var qc=el("div",null,"card");qc.appendChild(el("h2",t.q));
+  d.questions.forEach(function(x){
+   var w=el("div",null,"q");w.appendChild(el("div",x.q));
+   var b=el("button",t.show);var a=el("div",x.a,"ans");b.onclick=function(){a.classList.toggle("on")};
+   w.appendChild(b);w.appendChild(a);qc.appendChild(w);
+  });o.appendChild(qc);
+ }
+ var m=sec(t.manque,d.manque,"warn");if(m)o.appendChild(m);
+}
+$("go").onclick=async function(){
+ var t=T[lang],txt=$("txt").value.trim(),st=$("st");
+ if(!files.length&&!txt){st.textContent=t.none;return}
+ var btn=$("go");btn.disabled=true;st.textContent=t.busy;
+ try{
+  var sample=await claude.use("sample");
+  if(!sample){st.textContent=t.err;btn.disabled=false;return}
+  var opts={cache:false,modelTier:"default"};
+  if(files.length){
+   var lim=await sample.limits();
+   if(!lim||!lim.images){st.textContent=t.noimg;btn.disabled=false;return}
+   opts.images=files.slice(0,5);
+  }
+  var mat=T[lang].mats[+$("mat").value];
+  var prompt=[
+   "Tu aides un élève de lycée (série STEG, France) à réviser. Matière : "+mat+".",
+   "Source : le cours de l’élève (photos jointes et/ou texte ci-dessous). Si des images sont jointes, lis-les (OCR) en priorité.",
+   "RÈGLES : 1) Construis la fiche UNIQUEMENT à partir du cours : mêmes notations, mêmes formules, même méthode. N’invente rien. 2) Les pièges d’examen dans pieges_cours doivent venir de distinctions ou de mises en garde présentes dans le cours. Les autres pièges classiques que tu connais vont dans pieges_hors_cours (à vérifier avec le prof). 3) Ce qui est illisible, ambigu ou absent va dans manque. 4) Explique sans présupposer de connaissances : définis chaque terme technique en une phrase simple. 5) Rédige tout en "+(lang==="fr"?"français":"English")+".",
+   "Angle propre à la matière : "+EXTRA[+$("mat").value],
+   "Grille : tension (problème de départ), noyau (définition simple), mécanisme (étapes, calcul ou flux), finalité (pourquoi ça existe), limites (quand ça ne marche plus), un cas pratique chiffré ou concret avec correction détaillée tirée du cours, 5 questions de test (compréhension, pas par cœur) avec réponses.",
+   "Réponds UNIQUEMENT en JSON : {\"title\":str,\"tension\":str,\"noyau\":str,\"mecanisme\":str,\"finalite\":str,\"limites\":str,\"specifique\":{\"label\":str,\"items\":[str]},\"pieges_cours\":[{\"piege\":str,\"pourquoi\":str}],\"pieges_hors_cours\":[{\"piege\":str,\"pourquoi\":str}],\"cas_pratique\":{\"enonce\":str,\"correction\":str},\"questions\":[{\"q\":str,\"a\":str}],\"manque\":[str]}",
+   txt?("TEXTE DU COURS :\n"+txt):""
+  ].join("\n\n");
+  var d=await sample.json(prompt,opts);
+  render(d);st.textContent=t.done;
+ }catch(e){st.textContent=t.err}
+ btn.disabled=false;
+};
+ui();
+</script>
+</body>
+</html>
